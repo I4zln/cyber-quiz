@@ -1,0 +1,56 @@
+// نقطة البداية: الصفحة الرئيسية والتوجيه
+import { esc, view, on, icon, Sound, netStatus, termBar } from "./core.js";
+import { configured, EMU } from "./fb.js";
+import * as player from "./player.js";
+import * as admin from "./admin.js";
+import * as solo from "./solo.js";
+
+const TITLE = "اختبار الأمن السيبراني";
+const SUB = "Persistence · Lateral Movement · Credential Reuse · Network Segmentation";
+
+function home() {
+  netStatus(null);
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  view(`
+    <div class="hero">
+      <p class="kicker">WORKSHOP [04] // PERSISTENCE &amp; LATERAL MOVEMENT</p>
+      <h1 class="title">${TITLE}</h1>
+      <p class="sub">${SUB.split(" · ").map((s) => `<bdi class="en">${esc(s)}</bdi>`).join(" · ")}</p>
+    </div>
+    <div class="menu">
+      <button class="block-btn" data-go="join" type="button"><span class="ico">${icon("join")}</span><span><b>انضم للعبة</b><small>عندك رمز اللعبة؟ ادخل من جوالك</small></span></button>
+      <button class="block-btn" data-go="host" type="button"><span class="ico">${icon("host")}</span><span><b>لوحة المقدّم</b><small>إدارة الاختبارات وبدء لعبة مباشرة</small></span></button>
+      <button class="block-btn ghost" data-go="solo" type="button"><span class="ico">${icon("solo")}</span><span><b>تدرّب منفردًا</b><small>راجع الاختبارات المتاحة للتدريب</small></span></button>
+    </div>
+    <p class="meta mono">LIVE QUIZ // TIMER // LEADERBOARD // SECURED DATABASE${EMU ? " // EMULATOR" : ""}</p>`);
+  on("[data-go]", "click", (e) => {
+    Sound.pop();
+    const go = e.currentTarget.dataset.go;
+    if (go === "join") player.joinScreen();
+    else if (go === "host") { history.replaceState(null, "", "#admin"); admin.adminEntry(); }
+    else solo.practiceList();
+  });
+}
+
+function setupNeeded() {
+  view(`
+    <div class="term narrow" style="width:min(720px,100%)">${termBar("setup --required")}
+      <div class="term-body" style="line-height:1.9">
+        <h2 class="h2" style="font-size:26px">قاعدة البيانات غير مربوطة بعد</h2>
+        <p class="muted">املأ ملف <bdi class="en">firebase-config.js</bdi> بإعدادات مشروع Firebase ثم أعد رفع الموقع. الخطوات كاملة في ملف <bdi class="en">SETUP.md</bdi>.</p>
+      </div>
+    </div>`, "center");
+}
+
+[player, admin, solo].forEach((m) => m.setHome(home));
+
+async function boot() {
+  if (!configured) return setupNeeded();
+  const pin = new URLSearchParams(location.search).get("pin");
+  if (location.hash === "#admin") return admin.adminEntry();
+  const saved = JSON.parse(sessionStorage.getItem("cq_session") || "null");
+  if (saved && (!pin || pin === saved.pin) && (await player.resumePlayer())) return;
+  if (pin && /^\d{6}$/.test(pin)) return player.joinScreen(pin);
+  home();
+}
+boot();

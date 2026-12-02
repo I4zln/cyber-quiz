@@ -1,0 +1,96 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "quizzes": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$quizId": {
+        ".read": "auth != null && data.child('practice').val() === true",
+        ".validate": "$quizId.matches(/^[a-zA-Z0-9_-]{1,40}$/) && newData.hasChildren(['title', 'questions'])"
+      }
+    },
+
+    "practiceIndex": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "games": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$pin": {
+        ".validate": "$pin.matches(/^[0-9]{6}$/)",
+        "host": { ".read": "auth != null" },
+        "quizTitle": { ".read": "auth != null" },
+        "status": { ".read": "auth != null" },
+        "current": { ".read": "auth != null" },
+        "reveal": { ".read": "auth != null" },
+        "scores": { ".read": "auth != null" },
+        "banned": {
+          "$uid": { ".read": "auth != null && auth.uid === $uid" }
+        },
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('games').child($pin).child('host').exists() && root.child('games').child($pin).child('status').child('phase').val() !== 'end' && !root.child('games').child($pin).child('banned').child($uid).exists()",
+            ".validate": "newData.hasChildren(['name', 'online'])",
+            "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 20" },
+            "online": { ".validate": "newData.isBoolean()" },
+            "joinedAt": { ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        },
+        "answers": {
+          "$qid": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('games').child($pin).child('players').child($uid).exists() && root.child('games').child($pin).child('status').child('phase').val() === 'question' && root.child('games').child($pin).child('status').child('qid').val() === $qid && now <= root.child('games').child($pin).child('status').child('qStart').val() + root.child('games').child($pin).child('status').child('duration').val() + 2000",
+              ".validate": "newData.hasChildren(['choice', 'at'])",
+              "choice": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+              "at": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+            }
+          }
+        }
+      }
+    },
+
+    "results": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "users": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "profile": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['name'])",
+          "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 20" },
+          "lastSeen": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        },
+        "history": {
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+        },
+        "practice": {
+          "$quizId": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['best', 'at'])",
+            "best": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 30000" },
+            "at": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}
