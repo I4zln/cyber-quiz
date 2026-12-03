@@ -1,7 +1,7 @@
 // لوحة تحكم المقدّم: تسجيل الدخول، الاختبارات، النتائج، قاعدة بيانات اللاعبين
-import { LETTERS, esc, fmt, fmtDate, view, $, $$, on, termBar, icon, loading, toast, downloadCSV, downloadBlob, today } from "./core.js?v=8";
-import { R, ROOT, get, set, update, remove, serverTimestamp, me, ready, adminLogin, isAdmin, logout, authError, EMU } from "./fb.js?v=8";
-import { createGame, resumeGame, setBack, resultsTable, exportResults } from "./host.js?v=8";
+import { LETTERS, esc, fmt, fmtDate, view, $, $$, on, termBar, icon, loading, toast, downloadCSV, downloadBlob, today, segHTML, segVal } from "./core.js?v=11";
+import { R, ROOT, get, set, update, remove, serverTimestamp, me, ready, adminLogin, isAdmin, logout, authError, EMU } from "./fb.js?v=11";
+import { createGame, resumeGame, setBack, resultsTable, exportResults } from "./host.js?v=11";
 
 let goHome = () => {};
 export const setHome = (f) => { goHome = f; };
@@ -152,6 +152,8 @@ function normalize(d) {
     title: String(d.title || "اختبار بدون عنوان").slice(0, 120),
     questions: (d.questions || []).map((x) => {
       const o = { q: String(x.q || "").trim(), options: (x.options || []).map((s) => String(s).trim()).slice(0, 4), answer: Number(x.answer) || 0, explain: String(x.explain || "").trim() };
+      const hint = String(x.hint || "").trim().slice(0, 200);
+      if (hint) o.hint = hint;
       if (x.time) o.time = Number(x.time);
       return o;
     })
@@ -195,10 +197,12 @@ function editor(id, quiz) {
           ${x.options.length > 2 ? `<button class="icon-btn" data-rmo="${i},${j}" type="button" title="حذف الخيار">${icon("x")}</button>` : ""}
         </div>`).join("")}
         ${x.options.length < 4 ? `<button class="link-btn" data-addo="${i}" type="button" style="align-self:flex-start">+ خيار</button>` : ""}
+        <label>💡 التلميح (اختياري، يظهر للمشارك إذا ضغط زر التلميح)</label>
+        <input class="input qh" maxlength="200" value="${esc(x.hint || "")}" placeholder="مثال: فكّر في الشيء الذي يبقى بعد إعادة التشغيل">
         <label>الشرح بعد الإجابة (اختياري)</label>
         <input class="input qx" value="${esc(x.explain || "")}">
-        <label>وقت السؤال</label>
-        <select class="input qt" style="width:auto">${[0, 10, 15, 20, 30, 45, 60].map((s) => `<option value="${s}" ${(x.time || 0) === s ? "selected" : ""}>${s ? s + " ثانية" : "حسب إعداد اللعبة"}</option>`).join("")}</select>
+        <label>وقت السؤال <small>(بالثواني)</small></label>
+        ${segHTML(`qt${i}`, [0, 10, 15, 20, 30, 45, 60], x.time || 0, (s) => (s ? s : "حسب اللعبة"))}
       </div></div>`).join("")}
       <div class="dash-tools">
         <button class="block-btn small ghost" id="addq" type="button">${small("plus")} سؤال (٤ خيارات)</button>
@@ -220,7 +224,9 @@ function editor(id, quiz) {
       const r = el.querySelector(`input[name="a${i}"]:checked`);
       x.answer = r ? +r.value : 0;
       x.explain = el.querySelector(".qx").value.trim();
-      const t = +el.querySelector(".qt").value;
+      const h = el.querySelector(".qh").value.trim();
+      if (h) x.hint = h; else delete x.hint;
+      const t = +segVal(el, `qt${i}`);
       if (t) x.time = t; else delete x.time;
     });
   };

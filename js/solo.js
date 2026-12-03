@@ -1,9 +1,9 @@
 // التدريب المنفرد: يعمل فقط على الاختبارات التي فعّل المقدّم خيار "متاح للتدريب" لها
 import {
   LETTERS, esc, fmt, cleanName, isFullName, FULLNAME_MSG, pick, view, $, on, later, termBar, icon, bigIcon, Sound, buzz, confetti, countUp,
-  timerHTML, runTimer, tilesHTML, explainHTML, scoreFor, loading
-} from "./core.js?v=8";
-import { R, get, set, serverTimestamp, ensureUser, authError } from "./fb.js?v=8";
+  timerHTML, runTimer, tilesHTML, explainHTML, scoreFor, loading, segHTML, segVal, hintHTML, bindHint
+} from "./core.js?v=11";
+import { R, get, set, serverTimestamp, ensureUser, authError } from "./fb.js?v=11";
 
 let goHome = () => {};
 export const setHome = (f) => { goHome = f; };
@@ -29,8 +29,8 @@ export async function practiceList() {
           <div class="pick-list">${list.map(([id, q], i) => `<label class="pick"><input type="radio" name="qz" value="${esc(id)}" ${i === 0 ? "checked" : ""}><span><b>${fmt(q.title)}</b><small>${q.count} أسئلة</small></span></label>`).join("")}</div>
           <label for="nm">اسمك الثلاثي</label>
           <input id="nm" class="input" maxlength="40" placeholder="الاسم الأول + الأب + العائلة" value="${esc(localStorage.getItem("cq_name") || "")}">
-          <label for="dur">وقت كل سؤال</label>
-          <select id="dur" class="input">${[10, 15, 20, 30].map((s) => `<option value="${s}" ${s === 20 ? "selected" : ""}>${s} ثانية</option>`).join("")}</select>
+          <label>وقت كل سؤال <small>(بالثواني)</small></label>
+          ${segHTML("dur", [10, 15, 20, 30], 20)}
           <p class="err" id="err"></p>
           <button class="block-btn solid" type="submit" id="go">ابدأ ←</button>`
         : `<div class="center" style="display:flex;flex-direction:column;align-items:center;gap:12px">${bigIcon("lock")}<p style="font-size:19px">لا توجد اختبارات متاحة للتدريب حاليًا.</p><p class="muted">ستُفتح بعد انتهاء الاختبار المباشر.</p></div>`}
@@ -51,7 +51,7 @@ export async function practiceList() {
       if (!quiz) throw new Error("not available");
       localStorage.setItem("cq_name", n);
       set(R(`users/${S.uid}/profile`), { name: n, lastSeen: serverTimestamp() }).catch(() => {});
-      Object.assign(S, { id, quiz, name: n, qi: 0, score: 0, streak: 0, correct: 0, log: [], dur: Number($("#dur").value) });
+      Object.assign(S, { id, quiz, name: n, qi: 0, score: 0, streak: 0, correct: 0, log: [], dur: Number(segVal(f, "dur")) || 20 });
       Sound.go();
       ready();
     } catch (ex) { go.disabled = false; $("#err").textContent = "هذا الاختبار غير متاح للتدريب الآن."; }
@@ -95,7 +95,9 @@ function question() {
   view(`${bar()}${progress(S.qi + 1)}
     <div class="term q-card">${termBar(`question ${S.qi + 1}/${QS().length}`)}<div class="term-body"><p class="q-text">${fmt(q.q)}</p></div></div>
     <div class="q-mid">${timerHTML()}<span class="q-num">STREAK ×${S.streak}</span><div class="stat"><b>${S.correct}</b><span>صحيحة</span></div></div>
+    ${hintHTML(q.hint)}
     ${tilesHTML(q, { clickable: true })}`);
+  bindHint(document.getElementById("app"));
   Sound.go();
   const stop = runTimer($("#timer"), total, total, () => answer(null, total, total));
   on(".tile", "click", (e) => { stop(); answer(Number(e.currentTarget.dataset.i), Date.now() - t0, total); });

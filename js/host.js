@@ -1,11 +1,11 @@
 // المقدّم: إنشاء اللعبة، عرض الأسئلة، حساب النقاط (من أوقات الخادم)، لوحة الصدارة، حفظ النتائج
 import {
   LETTERS, READY_MS, esc, fmt, sec, view, $, $$, on, later, termBar, icon, Sound, netStatus, confetti, countUp,
-  timerHTML, runTimer, tilesHTML, explainHTML, scoreFor, downloadCSV, today, loading, toast
-} from "./core.js?v=8";
-import { R, ROOT, get, set, update, remove, listen, serverTimestamp, serverNow, me, authError } from "./fb.js?v=8";
+  timerHTML, runTimer, tilesHTML, explainHTML, scoreFor, downloadCSV, today, loading, toast, segHTML, boardHTML, animateBoard, boardStep
+} from "./core.js?v=11";
+import { R, ROOT, get, set, update, remove, listen, serverTimestamp, serverNow, me, authError } from "./fb.js?v=11";
 
-const H = { pin: "", quizId: "", quiz: null, players: {}, sc: {}, qi: -1, phase: "idle", dur: 20, qStart: 0, totalMs: 20000, answers: {}, unsubs: [], ansUnsub: null, stop: null };
+const H = { pin: "", quizId: "", quiz: null, players: {}, sc: {}, qi: -1, phase: "idle", dur: 20, hints: true, qStart: 0, totalMs: 20000, answers: {}, unsubs: [], ansUnsub: null, stop: null };
 let back = () => {};
 export const setBack = (f) => { back = f; };
 
@@ -82,6 +82,7 @@ function refresh() {
 function lobby() {
   H.phase = "lobby";
   const url = location.origin + location.pathname + "?pin=" + H.pin;
+  const withHints = QS().filter((q) => q.hint).length;
   let qr = "";
   try { const q = qrcode(0, "M"); q.addData(url); q.make(); qr = q.createSvgTag({ cellSize: 5, margin: 1, scalable: true }); } catch (e) { qr = ""; }
   view(`
@@ -102,8 +103,9 @@ function lobby() {
           </div>
           <div class="players" id="pl"></div>
           <div class="settings">
-            <label for="dur">وقت كل سؤال:</label>
-            <select id="dur" class="input">${[10, 15, 20, 30, 45, 60].map((s) => `<option value="${s}" ${s === H.dur ? "selected" : ""}>${s} ثانية</option>`).join("")}</select>
+            <div class="set-row"><span class="set-lbl">وقت كل سؤال <small>(بالثواني)</small></span>${segHTML("dur", [10, 15, 20, 30, 45, 60], H.dur)}</div>
+            <div class="set-row"><span class="set-lbl">التلميحات للمشاركين</span>${segHTML("hints", ["on", "off"], H.hints ? "on" : "off", (v) => (v === "on" ? "💡 مفعّلة" : "مقفلة"))}
+              <small class="muted">${withHints ? `${withHints} من ${QS().length} أسئلة لها تلميح` : "لا توجد تلميحات في هذا الاختبار. أضفها من محرّر الأسئلة."}</small></div>
             <span class="muted">${QS().length} أسئلة</span>
           </div>
           <div class="btn-row" style="justify-content:flex-start;margin-top:22px">
@@ -113,7 +115,8 @@ function lobby() {
         </div>
       </div>
     </div>`);
-  $("#dur").addEventListener("change", (e) => { H.dur = Number(e.target.value); });
+  on('input[name="dur"]', "change", (e) => { H.dur = Number(e.target.value); });
+  on('input[name="hints"]', "change", (e) => { H.hints = e.target.value === "on"; });
   on("#start", "click", () => { Sound.go(); H.qi = -1; nextQuestion(); });
   on("#cancel", "click", async () => {
     if (!confirm("إلغاء اللعبة وحذفها؟")) return;
@@ -159,7 +162,8 @@ async function nextQuestion() {
   try {
     await update(R(g()), {
       status: { phase: "ready", qi: H.qi, qid: String(H.qi), total: QS().length },
-      current: { i: H.qi, q: q.q, options: q.options }
+      current: { i: H.qi, q: q.q, options: q.options, ...(H.hints && q.hint ? { hint: q.hint } : {}) },
+      reveal: null
     });
   } catch (e) { fail(e); }
   later(openAnswers, READY_MS);
@@ -218,7 +222,7 @@ async function endQuestion() {
     let streak = prev.streak || 0, correct = prev.correct || 0, totalMs = prev.totalMs || 0, pts = 0;
     const ms = valid ? Math.max(0, Math.min(H.totalMs, a.at - H.qStart)) : 0;
     if (valid) counts[a.choice]++;
-    const ok = valid && a.choice === q.answer;
+    const ok = !!(valid && a.choice === q.answer);
     if (ok) { streak++; correct++; pts = scoreFor(ms, H.totalMs, streak); totalMs += ms; } else streak = 0;
     const log = {};
     if (prev.log) Object.entries(prev.log).forEach(([k, v]) => { if (v) log[k] = v; });
@@ -229,23 +233,39 @@ async function endQuestion() {
   const order = ranked();
   order.forEach((p, i) => { H.sc[p.uid].rank = i + 1; });
 
-  // النقاط تُحفظ في مسار لا يقرؤه إلا المقدّم — اللاعبون لا يعرفون صحة إجاباتهم حتى النهاية
+  // بعد انتهاء الوقت فقط: الإجابة الصحيحة ولوحة الصدارة تظهر للجميع، ونتيجة كل لاعب في scores/{uid}
+  const top = order.slice(0, 5).map((p) => ({ u: p.uid, n: p.name, s: p.score, d: p.last || 0 }));
   const upd = {};
-  Object.entries(H.sc).forEach(([uid, sc]) => { upd[`secret/scores/${uid}`] = sc; });
+  Object.entries(H.sc).forEach(([uid, sc]) => {
+    upd[`secret/scores/${uid}`] = sc;
+    upd[`scores/${uid}`] = { qi: H.qi, score: sc.score, last: sc.last, ok: !!sc.ok, rank: sc.rank, players: order.length, streak: sc.streak || 0 };
+  });
+  upd.reveal = { qi: H.qi, answer: q.answer, explain: q.explain || "", top, players: order.length };
   try { await update(R(g()), upd); } catch (e) { fail(e); }
 
   const answered = counts.reduce((a, b) => a + b, 0);
   const last = H.qi >= QS().length - 1;
   view(`
     <div class="progress"><i style="width:${((H.qi + 1) / QS().length) * 100}%"></i></div>
-    <div class="screen center" style="gap:22px">
-      <span class="q-num">QUESTION ${H.qi + 1} / ${QS().length} // CLOSED</span>
-      ${icon("lock").replace("<svg", '<svg style="width:72px;height:72px;color:var(--teal)"')}
-      <h2 class="h2">انتهى وقت السؤال</h2>
-      <div class="summary"><div class="stat"><b>${answered}/${order.length}</b><span>أجابوا</span></div></div>
-      <div class="btn-row"><button class="block-btn" id="nx" type="button">${last ? "النتائج النهائية 🏆" : "السؤال التالي ←"}</button></div>
-    </div>`);
+    <div class="term q-card">${termBar(`question ${H.qi + 1}/${QS().length} // answer`)}<div class="term-body"><p class="q-text">${fmt(q.q)}</p></div></div>
+    ${tilesHTML(q, { correct: q.answer, counts })}
+    ${explainHTML(q.explain)}
+    <div class="btn-row"><span class="pill-stat">${answered}/${order.length} أجابوا</span><button class="block-btn" id="lb" type="button">لوحة الصدارة 🏆</button></div>`);
   Sound.reveal();
+  $("#lb").focus();
+  on("#lb", "click", () => { Sound.pop(); leaderboard(order, last); });
+}
+
+function leaderboard(order, last) {
+  const top = order.slice(0, 5).map((p) => ({ u: p.uid, n: p.name, s: p.score, d: p.last || 0 }));
+  view(`
+    <div class="progress"><i style="width:${((H.qi + 1) / QS().length) * 100}%"></i></div>
+    <div class="screen center" style="flex:0;gap:6px"><span class="q-num">LEADERBOARD // ${H.qi + 1} / ${QS().length}</span><h2 class="h2">لوحة الصدارة</h2></div>
+    ${top.length ? boardHTML(top) : `<p class="muted" style="text-align:center">لا يوجد لاعبون بعد.</p>`}
+    <div class="btn-row"><button class="block-btn" id="nx" type="button">${last ? "النتائج النهائية 🏆" : "السؤال التالي ←"}</button></div>`);
+  animateBoard();
+  later(() => { Sound.fanfare(); if (top.length) confetti(70); }, Math.max(0, top.length - 1) * boardStep + 350);
+  $("#nx").focus();
   on("#nx", "click", () => { Sound.go(); nextQuestion(); });
 }
 
@@ -258,7 +278,7 @@ async function final(already = false) {
   if (!already) {
     const upd = {};
     upd[`${g()}/status/phase`] = "end";
-    order.forEach((p) => { upd[`${g()}/scores/${p.uid}`] = { score: p.score, rank: p.rank, players: order.length }; });
+    order.forEach((p) => { upd[`${g()}/scores/${p.uid}`] = { qi: H.qi, score: p.score, last: p.last || 0, ok: !!p.ok, rank: p.rank, players: order.length, streak: p.streak || 0 }; });
     upd[`results/${H.pin}`] = {
       title: H.quiz.title, quizId: H.quizId, at: serverTimestamp(), host: me().uid, total: QS().length,
       questions: QS().map((q) => ({ q: q.q, answer: q.answer, options: q.options })),

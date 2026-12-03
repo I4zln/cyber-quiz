@@ -1,12 +1,13 @@
 // نقطة البداية: الصفحة الرئيسية والتوجيه
-import { esc, view, on, icon, Sound, netStatus, termBar } from "./core.js?v=8";
-import { configured, EMU } from "./fb.js?v=8";
-import * as player from "./player.js?v=8";
-import * as admin from "./admin.js?v=8";
-import * as solo from "./solo.js?v=8";
-import { hostBusy, leaveHost } from "./host.js?v=8";
+import { esc, view, on, icon, Sound, netStatus, termBar } from "./core.js?v=11";
+import { configured, EMU } from "./fb.js?v=11";
+import * as player from "./player.js?v=11";
+import * as admin from "./admin.js?v=11";
+import * as solo from "./solo.js?v=11";
+import { hostBusy, leaveHost } from "./host.js?v=11";
 
-const TITLE = "اختبار الأمن السيبراني";
+const TITLE = "كويز حصين";
+const TAGLINE = "اختبار مباشر في الأمن السيبراني: جاوب أسرع، واجمع نقاط أكثر";
 const SUB = "Persistence · Lateral Movement · Credential Reuse · Network Segmentation";
 
 function home() {
@@ -16,6 +17,7 @@ function home() {
     <div class="hero">
       <p class="kicker">WORKSHOP [04] // PERSISTENCE &amp; LATERAL MOVEMENT</p>
       <h1 class="title">${TITLE}</h1>
+      <p class="tagline">${TAGLINE}</p>
       <p class="sub">${SUB.split(" · ").map((s) => `<bdi class="en">${esc(s)}</bdi>`).join(" · ")}</p>
     </div>
     <div class="menu">

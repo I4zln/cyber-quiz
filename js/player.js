@@ -1,11 +1,11 @@
 // اللاعب: الدخول باللعبة، الإجابة، ردود الفعل، إعادة الاتصال
 import {
   LETTERS, esc, fmt, cleanName, isFullName, FULLNAME_MSG, pick, view, $, on, termBar, icon, bigIcon, Sound, buzz, netStatus,
-  confetti, runTimer, tilesHTML, loading
-} from "./core.js?v=8";
-import { R, get, set, update, onDisconnect, serverTimestamp, listen, ensureUser, serverNow, authError } from "./fb.js?v=8";
+  confetti, runTimer, tilesHTML, explainHTML, loading, hintHTML, bindHint, boardHTML, animateBoard, countUp
+} from "./core.js?v=11";
+import { R, get, set, update, onDisconnect, serverTimestamp, listen, ensureUser, serverNow, authError } from "./fb.js?v=11";
 
-const S = { pin: "", name: "", uid: "", unsubs: [], status: null, current: null, me: null, lastKey: "", joined: false, stop: null, answered: {} };
+const S = { pin: "", name: "", uid: "", unsubs: [], status: null, current: null, me: null, reveal: null, lastKey: "", joined: false, stop: null, answered: {} };
 let goHome = () => {};
 export const setHome = (f) => { goHome = f; };
 export const inGame = () => S.joined;
@@ -92,6 +92,7 @@ function subscribe(g) {
   S.unsubs.push(listen(`${g}/status`, (v) => { S.status = v; schedule(); }));
   S.unsubs.push(listen(`${g}/current`, (v) => { S.current = v; schedule(); }));
   S.unsubs.push(listen(`${g}/scores/${uid}`, (v) => { S.me = v; schedule(); }));
+  S.unsubs.push(listen(`${g}/reveal`, (v) => { S.reveal = v; schedule(); }));
   S.unsubs.push(listen(`${g}/players/${uid}`, (v) => {
     if (!v && S.joined) { const pin = S.pin; leave(); joinScreen(pin, "تمت إزالتك من اللعبة."); }
   }));
@@ -139,7 +140,11 @@ function render() {
       if (!S.current || S.current.i !== qi || !st.qStart) key = "wait";
       else key = S.answered[st.qid] !== undefined ? `sent:${qi}` : `q:${qi}`;
       break;
-    case "closed": key = `closed:${qi}`; break;
+    case "closed": {
+      // تظهر النتيجة بعد أن ينشر المقدّم الإجابة الصحيحة (reveal) ونتيجتك لهذا السؤال
+      const r = S.reveal && S.reveal.qi === qi ? 1 : 0, m = S.me && S.me.qi === qi ? 1 : 0;
+      key = `closed:${qi}:${r}${m}`; break;
+    }
     case "end": key = S.me ? "end" : "end0"; break;
     default: key = "wait";
   }
@@ -154,7 +159,7 @@ function render() {
   else if (k === "ready") readyScreen();
   else if (k === "q") questionScreen();
   else if (k === "sent") sentScreen(S.answered[st.qid]);
-  else if (k === "closed") closedScreen(S.answered[st.qid] !== undefined);
+  else if (k === "closed") closedScreen(S.answered[st.qid], key.split(":")[2][0] === "1");
   else if (k === "end") finalScreen();
   else if (k === "end0") waitScreen(false, "انتهت اللعبة — شكرًا لمشاركتك!");
 }
@@ -189,7 +194,9 @@ function questionScreen() {
     <div class="timebar" id="tb"><i></i></div>
     <div class="q-top"><span class="q-num">Q ${st.qi + 1}/${st.total}</span></div>
     <p class="q-text" style="font-size:clamp(19px,3vw,30px)">${fmt(c.q)}</p>
+    ${hintHTML(c.hint)}
     ${tilesHTML({ options: c.options }, { clickable: true })}`);
+  bindHint(document.getElementById("app"));
   Sound.go();
   S.stop = runTimer($("#tb"), st.duration, left, () => lateScreen());
   on(".tile", "click", (e) => answer(st, c, Number(e.currentTarget.dataset.i)));
@@ -223,14 +230,40 @@ function lateScreen(msg = "انتظر السؤال التالي…") {
   view(`${playerBar()}<div class="screen center"><div class="feedback late">${icon("clock", "big-ico")}<h2>انتهى الوقت!</h2><p>${esc(msg)}</p></div></div>`);
 }
 
-function closedScreen(answered) {
+function closedScreen(choice, revealed) {
+  const answered = choice !== undefined;
+  const st = S.status, rv = S.reveal, c = S.current;
+  if (!revealed || !rv || !c) {
+    view(`
+      ${playerBar()}
+      <div class="screen center" style="gap:18px">
+        ${bigIcon(answered ? "check" : "clock", answered ? "var(--teal)" : "var(--c3)")}
+        <p class="big-name" style="font-size:clamp(26px,6vw,40px)">${answered ? "تم تسجيل إجابتك" : "لم تُجب على هذا السؤال"}</p>
+        <p class="muted" style="font-size:19px">جاري التصحيح<span class="waiting-dots"></span></p>
+      </div>`);
+    return;
+  }
+  const m = S.me && S.me.qi === st.qi ? S.me : null;
+  const ok = answered && choice === rv.answer;
+  const kind = ok ? "ok" : answered ? "bad" : "late";
+  const pts = m ? m.last || 0 : 0;
   view(`
     ${playerBar()}
-    <div class="screen center" style="gap:18px">
-      ${bigIcon(answered ? "check" : "clock", answered ? "var(--teal)" : "var(--c3)")}
-      <p class="big-name" style="font-size:clamp(26px,6vw,40px)">${answered ? "تم تسجيل إجابتك" : "لم تُجب على هذا السؤال"}</p>
-      <p class="muted" style="font-size:19px">استعد للسؤال التالي<span class="waiting-dots"></span></p>
-    </div>`);
+    <div class="feedback ${kind}" style="width:100%;padding:18px">
+      <h2 style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap">${icon(ok ? "check" : answered ? "x" : "clock").replace("<svg", '<svg style="width:40px;height:40px"')}
+        ${ok ? pick(["إجابة صحيحة!", "ممتاز!", "أحسنت!"]) : answered ? "إجابة خاطئة" : "لم تُجب"}
+        <span class="mono" style="direction:ltr">+<span id="gain">0</span></span></h2>
+      ${m ? `<p>المركز <b>${m.rank}</b> من ${m.players} · مجموعك <b class="mono">${m.score}</b></p>` : ""}
+      ${m && m.streak >= 2 ? `<span class="streak">${icon("flame")} سلسلة ×${m.streak}</span>` : ""}
+    </div>
+    <p class="sec-lbl">الإجابة الصحيحة</p>
+    ${tilesHTML({ options: c.options }, { correct: rv.answer, picked: answered ? choice : null })}
+    ${explainHTML(rv.explain)}
+    ${rv.top && rv.top.length ? `<p class="sec-lbl">لوحة الصدارة</p>${boardHTML(rv.top, S.uid)}` : ""}
+    <p class="muted" style="text-align:center">استعد للسؤال التالي<span class="waiting-dots"></span></p>`);
+  countUp($("#gain"), 0, pts, 700);
+  animateBoard();
+  if (ok) { Sound.correct(); buzz([40, 40, 40]); } else { Sound.wrong(); buzz(200); }
 }
 
 function finalScreen() {

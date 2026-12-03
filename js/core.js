@@ -212,3 +212,48 @@ export function downloadBlob(name, blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 export const today = () => new Date().toISOString().slice(0, 10);
+
+/* ------------------------------------------------------------ segmented choice (بديل القوائم المنسدلة) */
+// أزرار اختيار متجاورة بدل <select>: name فريد، values قائمة، label يحوّل القيمة لنص
+export function segHTML(name, values, selected, label = (v) => v) {
+  return `<div class="seg" role="radiogroup">${values.map((v) => `<label class="seg-it"><input type="radio" name="${esc(name)}" value="${esc(v)}" ${String(v) === String(selected) ? "checked" : ""}><span>${label(v)}</span></label>`).join("")}</div>`;
+}
+export const segVal = (root, name) => { const r = root.querySelector(`input[name="${name}"]:checked`); return r ? r.value : null; };
+
+/* ------------------------------------------------------------ hint */
+// زر تلميح + صندوق يظهر عند الضغط (مجاني وبدون حد)
+export const hintHTML = (text) => (text ? `<div class="hint-wrap"><button class="hint-btn" type="button" aria-expanded="false">💡 تلميح</button><div class="hint-box" hidden>${fmt(text)}</div></div>` : "");
+export function bindHint(root) {
+  const b = root.querySelector(".hint-btn"); if (!b) return;
+  b.addEventListener("click", () => {
+    const box = b.nextElementSibling, open = box.hidden;
+    box.hidden = !open; b.setAttribute("aria-expanded", String(open));
+    b.classList.toggle("on", open);
+    if (open) Sound.pop();
+  });
+}
+
+/* ------------------------------------------------------------ leaderboard */
+// top: [{n: الاسم, s: النقاط, d: نقاط السؤال الأخير, u: المعرّف}]
+// الظهور من الأخير إلى الأول، والأول يدخل أخيرًا بتاج 👑
+const CROWN = `<svg class="crown" viewBox="0 0 32 24" aria-hidden="true"><path d="M3 21h26l2-15-8 6-7-10-7 10-8-6z" fill="#ffc94d" stroke="#1a1033" stroke-width="2" stroke-linejoin="round"/><rect x="3" y="19" width="26" height="3" fill="#e0a52c" stroke="#1a1033" stroke-width="2"/><circle cx="16" cy="13" r="2.2" fill="#ff7eb6" stroke="#1a1033" stroke-width="1.4"/><circle cx="9" cy="15" r="1.5" fill="#54d7d0"/><circle cx="23" cy="15" r="1.5" fill="#54d7d0"/></svg>`;
+export const boardStep = 380; // ms بين ظهور كل صف
+export function boardHTML(top, meUid = "") {
+  if (!top || !top.length) return "";
+  const n = top.length;
+  return `<div class="board fancy">${top.map((p, i) => {
+    const delay = (n - 1 - i) * boardStep + (i === 0 ? 350 : 0);
+    return `<div class="row ${i === 0 ? "first" : ""} ${p.u === meUid ? "me" : ""}" style="--d:${delay}ms">
+      <span class="rk">${i === 0 ? CROWN : ""}<b>${i + 1}</b></span><span class="nm">${esc(p.n)}${p.u === meUid ? ` <small class="you">أنت</small>` : ""}</span>
+      <span class="sc">${p.d ? `<small>+${p.d}</small>` : ""}<b data-from="${p.s - (p.d || 0)}" data-to="${p.s}" data-d="${delay}">${p.s}</b></span></div>`;
+  }).join("")}</div>`;
+}
+// عدّاد النقاط لكل صف بعد ظهوره
+export function animateBoard(root = $app) {
+  root.querySelectorAll(".board.fancy .sc b[data-to]").forEach((el) => {
+    const from = +el.dataset.from, to = +el.dataset.to;
+    if (from === to) return;
+    el.textContent = from;
+    later(() => countUp(el, from, to, 900), +el.dataset.d + 250);
+  });
+}
