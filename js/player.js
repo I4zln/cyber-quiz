@@ -96,7 +96,35 @@ function subscribe(g) {
   }));
 }
 
-const playerBar = () => `<div class="player-bar"><span>${esc(S.name)}</span><span class="mono muted">PIN ${esc(S.pin)}</span></div>`;
+const playerBar = () => `<div class="player-bar"><span>${esc(S.name)}</span><span class="pb-end"><span class="mono muted">PIN ${esc(S.pin)}</span><button class="exit-btn" id="px" type="button">خروج ↩</button></span></div>`;
+
+// زر الخروج للرئيسية: ضغطة للتأكيد ثم ضغطة للخروج (بدون نوافذ منبثقة)
+let exitArm = 0;
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("#px");
+  if (!b) return;
+  if (Date.now() - exitArm > 3000) {
+    exitArm = Date.now();
+    b.textContent = "متأكد؟ اضغط مرة ثانية";
+    b.classList.add("armed");
+    setTimeout(() => { if (b.isConnected) { b.textContent = "خروج ↩"; b.classList.remove("armed"); } }, 3000);
+    return;
+  }
+  exitArm = 0;
+  exitToHome();
+});
+
+export function exitToHome() {
+  if (S.joined && S.pin && S.uid) {
+    const onlineRef = R(`games/${S.pin}/players/${S.uid}/online`);
+    onDisconnect(onlineRef).cancel().catch(() => {});
+    set(onlineRef, false).catch(() => {});
+  }
+  sessionStorage.removeItem("cq_answered_" + S.pin);
+  leave();
+  history.replaceState(null, "", location.pathname);
+  goHome();
+}
 
 function render() {
   const st = S.status;
@@ -220,7 +248,7 @@ function finalScreen() {
       <button class="block-btn small" type="button" id="hm">الرئيسية</button>
     </div>`);
   if (m.rank && m.rank <= 3) { confetti(); Sound.fanfare(); } else Sound.reveal();
-  on("#hm", "click", () => { leave(); history.replaceState(null, "", location.pathname); goHome(); });
+  on("#hm", "click", () => exitToHome());
 }
 
 // إعادة الاتصال تلقائيًا بعد تحديث الصفحة
