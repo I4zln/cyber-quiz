@@ -1,9 +1,10 @@
 // نقطة البداية: الصفحة الرئيسية والتوجيه
-import { esc, view, on, icon, Sound, netStatus, termBar } from "./core.js?v=7";
-import { configured, EMU } from "./fb.js?v=7";
-import * as player from "./player.js?v=7";
-import * as admin from "./admin.js?v=7";
-import * as solo from "./solo.js?v=7";
+import { esc, view, on, icon, Sound, netStatus, termBar } from "./core.js?v=8";
+import { configured, EMU } from "./fb.js?v=8";
+import * as player from "./player.js?v=8";
+import * as admin from "./admin.js?v=8";
+import * as solo from "./solo.js?v=8";
+import { hostBusy, leaveHost } from "./host.js?v=8";
 
 const TITLE = "اختبار الأمن السيبراني";
 const SUB = "Persistence · Lateral Movement · Credential Reuse · Network Segmentation";
@@ -23,6 +24,7 @@ function home() {
       <button class="block-btn ghost" data-go="host" type="button"><span class="ico">${icon("host")}</span><span><b>دخول المقدّم</b><small>للمقدّمين فقط: بالبريد وكلمة المرور</small></span></button>
     </div>
     <p class="meta mono">LIVE QUIZ // TIMER // LEADERBOARD // SECURED DATABASE${EMU ? " // EMULATOR" : ""}</p>`);
+  document.getElementById("homeBtn").hidden = true;
   on("[data-go]", "click", (e) => {
     Sound.pop();
     const go = e.currentTarget.dataset.go;
@@ -43,6 +45,24 @@ function setupNeeded() {
 }
 
 [player, admin, solo].forEach((m) => m.setHome(home));
+
+// زر "الرئيسية" ثابت أعلى كل الصفحات. أثناء لعبة شغّالة يطلب ضغطة تأكيد ثانية.
+let homeArm = 0;
+document.getElementById("homeBtn").addEventListener("click", (e) => {
+  const b = e.currentTarget;
+  const busy = player.inGame() || hostBusy() || document.querySelector("#app .timer, #app .tile");
+  if (busy && Date.now() - homeArm > 3000) {
+    homeArm = Date.now();
+    b.textContent = "متأكد؟ اضغط مرة ثانية"; b.classList.add("armed");
+    setTimeout(() => { if (b.classList.contains("armed")) { b.textContent = "⌂ الرئيسية"; b.classList.remove("armed"); } }, 3000);
+    return;
+  }
+  homeArm = 0;
+  Sound.pop();
+  if (hostBusy()) leaveHost();
+  if (player.inGame()) return player.exitToHome();
+  home();
+});
 
 async function boot() {
   if (!configured) return setupNeeded();

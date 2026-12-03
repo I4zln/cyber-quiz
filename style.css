@@ -54,6 +54,10 @@ bdi.en { font-family: var(--mono); font-weight: 700; color: var(--teal); unicode
 }
 .brand-ar { font-weight: 700; font-size: 18px; }
 .top-actions { display: flex; align-items: center; gap: 10px; }
+.home-btn { font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: var(--teal); border: 2px solid var(--teal); padding: 8px 16px; cursor: pointer; box-shadow: 4px 4px 0 var(--shadow); }
+.home-btn:hover { filter: brightness(1.08); }
+.home-btn.armed { background: var(--bad); border-color: var(--bad); color: #fff; }
+.home-btn[hidden] { display: none; }
 .icon-btn {
   width: 42px; height: 42px; display: grid; place-items: center;
   background: transparent; border: 2px solid var(--line); color: var(--teal);

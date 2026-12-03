@@ -2,12 +2,13 @@
 import {
   LETTERS, esc, fmt, cleanName, isFullName, FULLNAME_MSG, pick, view, $, on, termBar, icon, bigIcon, Sound, buzz, netStatus,
   confetti, runTimer, tilesHTML, loading
-} from "./core.js?v=7";
-import { R, get, set, update, onDisconnect, serverTimestamp, listen, ensureUser, serverNow, authError } from "./fb.js?v=7";
+} from "./core.js?v=8";
+import { R, get, set, update, onDisconnect, serverTimestamp, listen, ensureUser, serverNow, authError } from "./fb.js?v=8";
 
 const S = { pin: "", name: "", uid: "", unsubs: [], status: null, current: null, me: null, lastKey: "", joined: false, stop: null, answered: {} };
 let goHome = () => {};
 export const setHome = (f) => { goHome = f; };
+export const inGame = () => S.joined;
 
 function leave() {
   S.unsubs.forEach((u) => u()); S.unsubs = [];
@@ -96,7 +97,7 @@ function subscribe(g) {
   }));
 }
 
-const playerBar = () => `<div class="player-bar"><span>${esc(S.name)}</span><span class="pb-end"><span class="mono muted">PIN ${esc(S.pin)}</span><button class="exit-btn" id="px" type="button">خروج ↩</button></span></div>`;
+const playerBar = () => `<div class="player-bar"><span>${esc(S.name)}</span><span class="mono muted">PIN ${esc(S.pin)}</span></div>`;
 
 // زر الخروج للرئيسية: ضغطة للتأكيد ثم ضغطة للخروج (بدون نوافذ منبثقة)
 let exitArm = 0;

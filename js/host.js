@@ -2,8 +2,8 @@
 import {
   LETTERS, READY_MS, esc, fmt, sec, view, $, $$, on, later, termBar, icon, Sound, netStatus, confetti, countUp,
   timerHTML, runTimer, tilesHTML, explainHTML, scoreFor, downloadCSV, today, loading, toast
-} from "./core.js?v=7";
-import { R, ROOT, get, set, update, remove, listen, serverTimestamp, serverNow, me, authError } from "./fb.js?v=7";
+} from "./core.js?v=8";
+import { R, ROOT, get, set, update, remove, listen, serverTimestamp, serverNow, me, authError } from "./fb.js?v=8";
 
 const H = { pin: "", quizId: "", quiz: null, players: {}, sc: {}, qi: -1, phase: "idle", dur: 20, qStart: 0, totalMs: 20000, answers: {}, unsubs: [], ansUnsub: null, stop: null };
 let back = () => {};
@@ -21,6 +21,10 @@ function stopAll() {
   if (H.stop) { H.stop(); H.stop = null; }
 }
 const fail = (e) => { console.error(e); toast(authError(e), true); };
+
+// للرجوع للرئيسية: هل توجد لعبة شغّالة؟ وإيقاف المتابعة (اللعبة تبقى محفوظة ويمكن استئنافها من اللوحة)
+export const hostBusy = () => ["lobby", "ready", "question", "closed"].includes(H.phase);
+export function leaveHost() { stopAll(); H.phase = "idle"; netStatus(null); }
 
 window.addEventListener("beforeunload", (e) => {
   if (["ready", "question", "closed"].includes(H.phase) || (H.phase === "lobby" && live().length)) { e.preventDefault(); e.returnValue = ""; }

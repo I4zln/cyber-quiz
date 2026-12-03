@@ -20,6 +20,8 @@ export function view(html, cls = "") {
   cleanup.forEach((f) => { try { f(); } catch (e) { /* ignore */ } });
   cleanup = [];
   $app.innerHTML = `<section class="screen ${cls}">${html}</section>`;
+  const hb = document.getElementById("homeBtn");
+  if (hb) { hb.hidden = false; hb.textContent = "⌂ الرئيسية"; hb.classList.remove("armed"); }
   window.scrollTo(0, 0);
 }
 export const onCleanup = (f) => cleanup.push(f);

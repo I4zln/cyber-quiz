@@ -1,7 +1,7 @@
 // لوحة تحكم المقدّم: تسجيل الدخول، الاختبارات، النتائج، قاعدة بيانات اللاعبين
-import { LETTERS, esc, fmt, fmtDate, view, $, $$, on, termBar, icon, loading, toast, downloadCSV, downloadBlob, today } from "./core.js?v=7";
-import { R, ROOT, get, set, update, remove, serverTimestamp, me, ready, adminLogin, isAdmin, logout, authError, EMU } from "./fb.js?v=7";
-import { createGame, resumeGame, setBack, resultsTable, exportResults } from "./host.js?v=7";
+import { LETTERS, esc, fmt, fmtDate, view, $, $$, on, termBar, icon, loading, toast, downloadCSV, downloadBlob, today } from "./core.js?v=8";
+import { R, ROOT, get, set, update, remove, serverTimestamp, me, ready, adminLogin, isAdmin, logout, authError, EMU } from "./fb.js?v=8";
+import { createGame, resumeGame, setBack, resultsTable, exportResults } from "./host.js?v=8";
 
 let goHome = () => {};
 export const setHome = (f) => { goHome = f; };

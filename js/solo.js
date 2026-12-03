@@ -2,8 +2,8 @@
 import {
   LETTERS, esc, fmt, cleanName, isFullName, FULLNAME_MSG, pick, view, $, on, later, termBar, icon, bigIcon, Sound, buzz, confetti, countUp,
   timerHTML, runTimer, tilesHTML, explainHTML, scoreFor, loading
-} from "./core.js?v=7";
-import { R, get, set, serverTimestamp, ensureUser, authError } from "./fb.js?v=7";
+} from "./core.js?v=8";
+import { R, get, set, serverTimestamp, ensureUser, authError } from "./fb.js?v=8";
 
 let goHome = () => {};
 export const setHome = (f) => { goHome = f; };
@@ -58,7 +58,7 @@ export async function practiceList() {
   });
 }
 
-const bar = () => `<div class="player-bar"><span>${esc(S.name)}</span><span class="pb-end"><span class="sc" id="psc">${S.score}</span><button class="exit-btn" id="sx" type="button">خروج ↩</button></span></div>`;
+const bar = () => `<div class="player-bar"><span>${esc(S.name)}</span><span class="sc" id="psc">${S.score}</span></div>`;
 
 // خروج للرئيسية أثناء الاختبار التجريبي: ضغطة للتأكيد ثم ضغطة للخروج
 let exitArm = 0;
