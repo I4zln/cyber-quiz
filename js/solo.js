@@ -2,8 +2,8 @@
 import {
   LETTERS, esc, fmt, cleanName, isFullName, FULLNAME_MSG, pick, view, $, on, later, termBar, icon, bigIcon, Sound, buzz, confetti, countUp,
   timerHTML, runTimer, tilesHTML, explainHTML, scoreFor, loading
-} from "./core.js?v=6";
-import { R, get, set, serverTimestamp, ensureUser, authError } from "./fb.js?v=6";
+} from "./core.js?v=7";
+import { R, get, set, serverTimestamp, ensureUser, authError } from "./fb.js?v=7";
 
 let goHome = () => {};
 export const setHome = (f) => { goHome = f; };

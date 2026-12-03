@@ -2,8 +2,8 @@
 import {
   LETTERS, esc, fmt, cleanName, isFullName, FULLNAME_MSG, pick, view, $, on, termBar, icon, bigIcon, Sound, buzz, netStatus,
   confetti, runTimer, tilesHTML, loading
-} from "./core.js?v=6";
-import { R, get, set, update, onDisconnect, serverTimestamp, listen, ensureUser, serverNow, authError } from "./fb.js?v=6";
+} from "./core.js?v=7";
+import { R, get, set, update, onDisconnect, serverTimestamp, listen, ensureUser, serverNow, authError } from "./fb.js?v=7";
 
 const S = { pin: "", name: "", uid: "", unsubs: [], status: null, current: null, me: null, lastKey: "", joined: false, stop: null, answered: {} };
 let goHome = () => {};

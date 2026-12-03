@@ -2,8 +2,8 @@
 import {
   LETTERS, READY_MS, esc, fmt, sec, view, $, $$, on, later, termBar, icon, Sound, netStatus, confetti, countUp,
   timerHTML, runTimer, tilesHTML, explainHTML, scoreFor, downloadCSV, today, loading, toast
-} from "./core.js?v=6";
-import { R, ROOT, get, set, update, remove, listen, serverTimestamp, serverNow, me, authError } from "./fb.js?v=6";
+} from "./core.js?v=7";
+import { R, ROOT, get, set, update, remove, listen, serverTimestamp, serverNow, me, authError } from "./fb.js?v=7";
 
 const H = { pin: "", quizId: "", quiz: null, players: {}, sc: {}, qi: -1, phase: "idle", dur: 20, qStart: 0, totalMs: 20000, answers: {}, unsubs: [], ansUnsub: null, stop: null };
 let back = () => {};
