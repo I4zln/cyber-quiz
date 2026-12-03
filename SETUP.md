@@ -1,30 +1,50 @@
-# الإعداد السريع (مرة واحدة)
+<div dir="rtl">
 
-## ١) Firebase — قاعدة البيانات (٥ دقائق)
+# ⚙️ الإعداد من الصفر (مرة واحدة)
 
-1. افتح https://console.firebase.google.com ← **Add project** ← اسم مثل `cyber-quiz` ← أوقف Google Analytics ← Create.
-2. **Build ← Realtime Database ← Create database** ← اختر الموقع (مثلًا Belgium) ← **Start in locked mode**.
-3. في تبويب **Rules**: احذف الموجود والصق محتوى ملف `database.rules.json` كاملًا ← **Publish**.
-4. **Build ← Authentication ← Get started ← Sign-in method**: فعّل **Anonymous** وفعّل **Email/Password**.
-5. **Authentication ← Users ← Add user**: أضف بريد وكلمة مرور المقدّم. انسخ الـ **User UID** الظاهر.
-6. ارجع إلى **Realtime Database ← Data** ← اضغط **+** بجانب الجذر:
-   - Key: `admins` ← ثم داخلها Key: `(الـ UID الذي نسخته)` و Value: `true`
-7. ⚙️ **Project settings ← General ← Your apps ← أيقونة الويب `</>`** ← سجّل التطبيق ← انسخ القيم إلى ملف `firebase-config.js`
-   (قيمة `databaseURL` موجودة أعلى صفحة Realtime Database).
+> هذا الملف لمن يريد نسخة جديدة من المشروع. النسخة الحالية جاهزة على **https://i4zln.github.io/cyber-quiz/**
 
-## ٢) GitHub Pages — الرابط (٣ دقائق)
+## ١) Firebase: قاعدة البيانات (٥ دقائق)
+
+1. افتح https://console.firebase.google.com واضغط **Add project**. اختر اسمًا مثل `cyber-quiz`، أوقف Google Analytics، ثم اضغط Create.
+2. افتح **Build ← Realtime Database ← Create database**. اختر الموقع (مثلًا Belgium)، ثم **Start in locked mode**.
+3. في تبويب **Rules**: احذف الموجود، والصق محتوى ملف `database.rules.json` كاملًا، ثم اضغط **Publish**.
+4. افتح **Build ← Authentication ← Get started ← Sign-in method**، وفعّل **Anonymous** و**Email/Password**.
+5. من **Authentication ← Users ← Add user**: أضف بريد وكلمة مرور لكل مقدّم، وانسخ الـ **User UID** لكل واحد.
+   > البريد لا يلزم أن يكون حقيقيًا (مثل `leader@cyber-quiz.team`)، فـ Firebase لا يرسل له شيئًا.
+6. من **Realtime Database ← Data**: اضغط **+** بجانب الجذر، وأضف Key اسمه `admins`. داخله أضف Key بالـ UID و Value بقيمة `true`، وكرّرها لكل مقدّم.
+7. من ⚙️ **Project settings ← General ← Your apps**، اضغط أيقونة الويب `</>` وسجّل التطبيق، ثم انسخ القيم إلى ملف `firebase-config.js`.
+   تجد `databaseURL` أعلى صفحة Realtime Database.
+
+## ٢) GitHub Pages: الرابط (٣ دقائق)
 
 1. أنشئ مستودعًا **Public** جديدًا، مثلًا `cyber-quiz`.
-2. **Add file ← Upload files** ← ارفع كل محتوى هذا المجلد (بما فيه مجلد `js`) ← Commit.
-3. **Settings ← Pages** ← Branch: `main` / `(root)` ← Save. بعد دقيقة: `https://اسم-المستخدم.github.io/cyber-quiz/`
-4. في Firebase: **Authentication ← Settings ← Authorized domains ← Add domain** ← `اسم-المستخدم.github.io`
+2. ارفع كل محتوى هذا المجلد (بما فيه مجلد `js`).
+3. من **Settings ← Pages** اختر Branch `main` و `(root)`، ثم Save. بعد دقيقة يعمل الرابط: `https://اسم-المستخدم.github.io/cyber-quiz/`
+4. في Firebase افتح **Authentication ← Settings ← Authorized domains ← Add domain**، وأضف `اسم-المستخدم.github.io`.
 
-## ٣) قبل الورشة
+## ٣) رابط المقدّم السري
 
-1. افتح الرابط ← **لوحة المقدّم** ← سجّل الدخول.
-2. **استيراد ملف JSON** ← اختر ملف الأسئلة (`workshop4-persistence-lateral.json`).
-3. **ابدأ لعبة** ← اعرض الشاشة — اللاعبون يمسحون الـ QR ويكتبون أسماءهم فقط.
-4. في النهاية: **تصدير النتائج (Excel)**. كل النتائج محفوظة أيضًا في تبويب **النتائج** و**اللاعبون**.
+لوحة المقدّم ليس لها زر، وتفتح فقط بالرابط `https://…/cyber-quiz/#الرمز-السري`.
+الكود لا يحفظ الرمز نفسه، بل بصمته (SHA-256) في `HOST_KEY` داخل `js/main.js`.
 
-> جرّب لعبة قصيرة بجوالين قبل الورشة.
-> لتفعيل التدريب المنفرد بعد الورشة: فعّل "متاح للتدريب" على الاختبار (سيكشف الإجابات للاعبين).
+**لتغيير الرمز:**
+
+```bash
+node -e "console.log(require('crypto').createHash('sha256').update('host-رمزك-الجديد').digest('hex'))"
+```
+
+ضع الناتج مكان قيمة `HOST_KEY`، ثم ارفع الملف. الرابط الجديد يصير `…/cyber-quiz/#host-رمزك-الجديد`.
+
+> الرابط السري يخفي الصفحة فقط. الحماية الفعلية هي تسجيل الدخول وقائمة `admins` في قاعدة البيانات.
+
+## ٤) قبل الورشة
+
+1. افتح رابط المقدّم السري وسجّل الدخول.
+2. اضغط **استيراد ملف JSON** واختر ملف الأسئلة.
+3. اضغط **ابدأ لعبة** واعرض الشاشة. المشاركون يمسحون الـ QR ويكتبون أسماءهم الثلاثية.
+4. في النهاية اضغط **تصدير النتائج (Excel)**. كل النتائج محفوظة أيضًا في تبويبي **النتائج** و**اللاعبون**.
+
+> 💡 جرّب لعبة قصيرة بجوالين قبل الورشة.
+
+</div>
