@@ -1,6 +1,6 @@
 // التدريب المنفرد: يعمل فقط على الاختبارات التي فعّل المقدّم خيار "متاح للتدريب" لها
 import {
-  LETTERS, esc, fmt, cleanName, pick, view, $, on, later, termBar, icon, bigIcon, Sound, buzz, confetti, countUp,
+  LETTERS, esc, fmt, cleanName, isFullName, FULLNAME_MSG, pick, view, $, on, later, termBar, icon, bigIcon, Sound, buzz, confetti, countUp,
   timerHTML, runTimer, tilesHTML, explainHTML, scoreFor, loading
 } from "./core.js";
 import { R, get, set, serverTimestamp, ensureUser, authError } from "./fb.js";
@@ -27,8 +27,8 @@ export async function practiceList() {
         ${list.length ? `
           <label>اختر الاختبار</label>
           <div class="pick-list">${list.map(([id, q], i) => `<label class="pick"><input type="radio" name="qz" value="${esc(id)}" ${i === 0 ? "checked" : ""}><span><b>${fmt(q.title)}</b><small>${q.count} أسئلة</small></span></label>`).join("")}</div>
-          <label for="nm">اسمك</label>
-          <input id="nm" class="input" maxlength="20" placeholder="اكتب اسمك هنا" value="${esc(localStorage.getItem("cq_name") || "")}">
+          <label for="nm">اسمك الثلاثي</label>
+          <input id="nm" class="input" maxlength="40" placeholder="الاسم الأول + الأب + العائلة" value="${esc(localStorage.getItem("cq_name") || "")}">
           <label for="dur">وقت كل سؤال</label>
           <select id="dur" class="input">${[10, 15, 20, 30].map((s) => `<option value="${s}" ${s === 20 ? "selected" : ""}>${s} ثانية</option>`).join("")}</select>
           <p class="err" id="err"></p>
@@ -43,7 +43,7 @@ export async function practiceList() {
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const n = cleanName($("#nm").value);
-    if (n.length < 2) { $("#err").textContent = "اكتب اسمك (حرفين على الأقل)."; return; }
+    if (!isFullName(n)) { $("#err").textContent = FULLNAME_MSG; return; }
     const id = f.querySelector('input[name="qz"]:checked').value;
     const go = $("#go"); go.disabled = true;
     try {

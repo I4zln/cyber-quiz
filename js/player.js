@@ -1,6 +1,6 @@
 // اللاعب: الدخول باللعبة، الإجابة، ردود الفعل، إعادة الاتصال
 import {
-  LETTERS, esc, fmt, cleanName, pick, view, $, on, termBar, icon, bigIcon, Sound, buzz, netStatus,
+  LETTERS, esc, fmt, cleanName, isFullName, FULLNAME_MSG, pick, view, $, on, termBar, icon, bigIcon, Sound, buzz, netStatus,
   confetti, runTimer, tilesHTML, loading
 } from "./core.js";
 import { R, get, set, update, onDisconnect, serverTimestamp, listen, ensureUser, serverNow, authError } from "./fb.js";
@@ -23,8 +23,8 @@ export function joinScreen(pin = "", errMsg = "") {
       <form class="term-body form" id="jf" autocomplete="off">
         <label for="pin">رمز اللعبة (PIN)</label>
         <input id="pin" class="input big" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" value="${esc(pin)}">
-        <label for="nm">اسمك</label>
-        <input id="nm" class="input" maxlength="20" placeholder="اكتب اسمك هنا" value="${esc(localStorage.getItem("cq_name") || "")}">
+        <label for="nm">اسمك الثلاثي</label>
+        <input id="nm" class="input" maxlength="40" placeholder="الاسم الأول + الأب + العائلة" value="${esc(localStorage.getItem("cq_name") || "")}">
         <p class="err" id="err">${esc(errMsg)}</p>
         <button class="block-btn solid" type="submit" id="go">دخول ←</button>
       </form>
@@ -38,7 +38,7 @@ export function joinScreen(pin = "", errMsg = "") {
     e.preventDefault();
     const p = $pin.value.trim(), n = cleanName($nm.value);
     if (!/^\d{6}$/.test(p)) { $err.textContent = "اكتب رمز اللعبة المكوّن من ٦ أرقام."; $pin.focus(); return; }
-    if (n.length < 2) { $err.textContent = "اكتب اسمك (حرفين على الأقل)."; $nm.focus(); return; }
+    if (!isFullName(n)) { $err.textContent = FULLNAME_MSG; $nm.focus(); return; }
     localStorage.setItem("cq_name", n);
     $go.disabled = true; $go.textContent = "جاري الدخول…"; $err.textContent = "";
     const err = await joinGame(p, n);

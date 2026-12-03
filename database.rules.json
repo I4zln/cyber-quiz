@@ -42,7 +42,7 @@
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('games').child($pin).child('host').exists() && root.child('games').child($pin).child('status').child('phase').val() !== 'end' && !root.child('games').child($pin).child('banned').child($uid).exists()",
             ".validate": "newData.hasChildren(['name', 'online'])",
-            "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 20" },
+            "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 40" },
             "online": { ".validate": "newData.isBoolean()" },
             "joinedAt": { ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now" },
             "$other": { ".validate": false }
@@ -74,7 +74,7 @@
         "profile": {
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.hasChildren(['name'])",
-          "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 20" },
+          "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 40" },
           "lastSeen": { ".validate": "newData.val() === now" },
           "$other": { ".validate": false }
         },

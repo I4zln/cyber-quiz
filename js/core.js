@@ -6,7 +6,10 @@ export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&a
 // يعزل الكلمات الإنجليزية داخل النص العربي حتى لا تنقلب علامات الترقيم
 export const fmt = (s) => String(s ?? "").split(/([A-Za-z][A-Za-z0-9_.\-]*(?: [A-Za-z0-9_.\-()]+)*)/)
   .map((part, i) => (i % 2 ? `<bdi class="en">${esc(part)}</bdi>` : esc(part))).join("");
-export const cleanName = (s) => String(s || "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
+export const cleanName = (s) => String(s || "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+// الاسم الثلاثي: ٣ كلمات على الأقل، كل كلمة حرفان أو أكثر
+export const isFullName = (n) => { const w = n.split(" ").filter(Boolean); return w.length >= 3 && w.every((x) => x.length >= 2); };
+export const FULLNAME_MSG = "اكتب اسمك الثلاثي كاملًا (مثال: محمد أحمد العتيبي).";
 export const sec = (ms) => (ms / 1000).toFixed(1);
 export const pick = (a) => a[(Math.random() * a.length) | 0];
 export const fmtDate = (t) => (t ? new Date(t).toLocaleString("ar-SA-u-nu-latn", { dateStyle: "medium", timeStyle: "short" }) : "—");

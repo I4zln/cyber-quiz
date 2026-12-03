@@ -19,7 +19,6 @@ function home() {
     </div>
     <div class="menu">
       <button class="block-btn" data-go="join" type="button"><span class="ico">${icon("join")}</span><span><b>انضم للعبة</b><small>عندك رمز اللعبة؟ ادخل من جوالك</small></span></button>
-      <button class="block-btn" data-go="host" type="button"><span class="ico">${icon("host")}</span><span><b>لوحة المقدّم</b><small>إدارة الاختبارات وبدء لعبة مباشرة</small></span></button>
       <button class="block-btn ghost" data-go="solo" type="button"><span class="ico">${icon("solo")}</span><span><b>تدرّب منفردًا</b><small>راجع الاختبارات المتاحة للتدريب</small></span></button>
     </div>
     <p class="meta mono">LIVE QUIZ // TIMER // LEADERBOARD // SECURED DATABASE${EMU ? " // EMULATOR" : ""}</p>`);
@@ -27,7 +26,6 @@ function home() {
     Sound.pop();
     const go = e.currentTarget.dataset.go;
     if (go === "join") player.joinScreen();
-    else if (go === "host") { history.replaceState(null, "", "#admin"); admin.adminEntry(); }
     else solo.practiceList();
   });
 }
@@ -44,10 +42,19 @@ function setupNeeded() {
 
 [player, admin, solo].forEach((m) => m.setHome(home));
 
+// رابط المقدّم سرّي: لا يوجد زر له، ويُفتح فقط بالرابط الخاص (نخزّن بصمته فقط، لا الرابط نفسه)
+const HOST_KEY = "5a7109e50124bb4e6c97b1a46f6c27f0aabd5b4e84d2e7ddd89a08f96b268d4a";
+async function isHostLink() {
+  const h = location.hash.slice(1);
+  if (!h || !crypto.subtle) return false;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(h));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("") === HOST_KEY;
+}
+
 async function boot() {
   if (!configured) return setupNeeded();
   const pin = new URLSearchParams(location.search).get("pin");
-  if (location.hash === "#admin") return admin.adminEntry();
+  if (await isHostLink()) return admin.adminEntry();
   const saved = JSON.parse(sessionStorage.getItem("cq_session") || "null");
   if (saved && (!pin || pin === saved.pin) && (await player.resumePlayer())) return;
   if (pin && /^\d{6}$/.test(pin)) return player.joinScreen(pin);
