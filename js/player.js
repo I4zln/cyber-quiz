@@ -2,8 +2,8 @@
 import {
   LETTERS, esc, fmt, cleanName, isFullName, FULLNAME_MSG, pick, view, $, on, termBar, icon, bigIcon, Sound, buzz, netStatus,
   confetti, runTimer, tilesHTML, loading
-} from "./core.js";
-import { R, get, set, update, onDisconnect, serverTimestamp, listen, ensureUser, serverNow, authError } from "./fb.js";
+} from "./core.js?v=6";
+import { R, get, set, update, onDisconnect, serverTimestamp, listen, ensureUser, serverNow, authError } from "./fb.js?v=6";
 
 const S = { pin: "", name: "", uid: "", unsubs: [], status: null, current: null, me: null, lastKey: "", joined: false, stop: null, answered: {} };
 let goHome = () => {};
@@ -58,7 +58,7 @@ export async function joinGame(pin, name) {
     if (!host.exists()) { netStatus(null); return "رمز اللعبة غير صحيح، أو أن اللعبة لم تبدأ بعد."; }
     const [st, banned, players] = await Promise.all([get(R(`${g}/status`)), get(R(`${g}/banned/${user.uid}`)), get(R(`${g}/players`))]);
     if (banned.exists()) { netStatus(null); return "لا يمكنك الدخول إلى هذه اللعبة."; }
-    if ((st.val() || {}).phase === "end") { netStatus(null); return "انتهت هذه اللعبة."; }
+    if ((st.val() || {}).phase === "end") { netStatus(null); return "انتهت هذه اللعبة. اطلب من المقدّم رمزًا جديدًا، أو جرّب الاختبار التجريبي من الصفحة الرئيسية."; }
     const all = players.val() || {};
     const taken = Object.entries(all).some(([uid, p]) => uid !== user.uid && (p.name || "").toLowerCase() === name.toLowerCase());
     if (taken) { netStatus(null); return "هذا الاسم مستخدم في اللعبة، اختر اسمًا آخر."; }

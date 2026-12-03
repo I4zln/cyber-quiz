@@ -1,9 +1,9 @@
 // نقطة البداية: الصفحة الرئيسية والتوجيه
-import { esc, view, on, icon, Sound, netStatus, termBar } from "./core.js";
-import { configured, EMU } from "./fb.js";
-import * as player from "./player.js";
-import * as admin from "./admin.js";
-import * as solo from "./solo.js";
+import { esc, view, on, icon, Sound, netStatus, termBar } from "./core.js?v=6";
+import { configured, EMU } from "./fb.js?v=6";
+import * as player from "./player.js?v=6";
+import * as admin from "./admin.js?v=6";
+import * as solo from "./solo.js?v=6";
 
 const TITLE = "اختبار الأمن السيبراني";
 const SUB = "Persistence · Lateral Movement · Credential Reuse · Network Segmentation";
@@ -19,7 +19,7 @@ function home() {
     </div>
     <div class="menu">
       <button class="block-btn" data-go="join" type="button"><span class="ico">${icon("join")}</span><span><b>انضم للعبة</b><small>عندك رمز اللعبة؟ ادخل من جوالك</small></span></button>
-      <button class="block-btn ghost" data-go="solo" type="button"><span class="ico">${icon("solo")}</span><span><b>تدرّب منفردًا</b><small>راجع الاختبارات المتاحة للتدريب</small></span></button>
+      <button class="block-btn ghost" data-go="solo" type="button"><span class="ico">${icon("solo")}</span><span><b>اختبار تجريبي</b><small>جرّب بنفسك في أي وقت، بدون رمز</small></span></button>
     </div>
     <p class="meta mono">LIVE QUIZ // TIMER // LEADERBOARD // SECURED DATABASE${EMU ? " // EMULATOR" : ""}</p>`);
   on("[data-go]", "click", (e) => {
@@ -55,6 +55,9 @@ async function boot() {
   if (!configured) return setupNeeded();
   const pin = new URLSearchParams(location.search).get("pin");
   if (await isHostLink()) return admin.adminEntry();
+  // روابط مباشرة: #join للدخول برمز، #trial للاختبار التجريبي
+  if (location.hash === "#join") return player.joinScreen();
+  if (location.hash === "#trial") return solo.practiceList();
   const saved = JSON.parse(sessionStorage.getItem("cq_session") || "null");
   if (saved && (!pin || pin === saved.pin) && (await player.resumePlayer())) return;
   if (pin && /^\d{6}$/.test(pin)) return player.joinScreen(pin);

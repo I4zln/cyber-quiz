@@ -2,8 +2,8 @@
 import {
   LETTERS, esc, fmt, cleanName, isFullName, FULLNAME_MSG, pick, view, $, on, later, termBar, icon, bigIcon, Sound, buzz, confetti, countUp,
   timerHTML, runTimer, tilesHTML, explainHTML, scoreFor, loading
-} from "./core.js";
-import { R, get, set, serverTimestamp, ensureUser, authError } from "./fb.js";
+} from "./core.js?v=6";
+import { R, get, set, serverTimestamp, ensureUser, authError } from "./fb.js?v=6";
 
 let goHome = () => {};
 export const setHome = (f) => { goHome = f; };
@@ -58,7 +58,23 @@ export async function practiceList() {
   });
 }
 
-const bar = () => `<div class="player-bar"><span>${esc(S.name)}</span><span class="sc" id="psc">${S.score}</span></div>`;
+const bar = () => `<div class="player-bar"><span>${esc(S.name)}</span><span class="pb-end"><span class="sc" id="psc">${S.score}</span><button class="exit-btn" id="sx" type="button">خروج ↩</button></span></div>`;
+
+// خروج للرئيسية أثناء الاختبار التجريبي: ضغطة للتأكيد ثم ضغطة للخروج
+let exitArm = 0;
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("#sx");
+  if (!b) return;
+  if (Date.now() - exitArm > 3000) {
+    exitArm = Date.now();
+    b.textContent = "متأكد؟ اضغط مرة ثانية"; b.classList.add("armed");
+    setTimeout(() => { if (b.isConnected) { b.textContent = "خروج ↩"; b.classList.remove("armed"); } }, 3000);
+    return;
+  }
+  exitArm = 0;
+  history.replaceState(null, "", location.pathname);
+  goHome();
+});
 const progress = (k) => `<div class="progress"><i style="width:${(k / QS().length) * 100}%"></i></div>`;
 
 function ready() {

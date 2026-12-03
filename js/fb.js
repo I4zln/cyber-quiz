@@ -6,7 +6,7 @@ import {
 import {
   getDatabase, ref, get, set, update, remove, onValue, serverTimestamp, onDisconnect, connectDatabaseEmulator
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-import { firebaseConfig } from "../firebase-config.js";
+import { firebaseConfig } from "../firebase-config.js?v=6";
 
 // وضع الاختبار المحلي: افتح الصفحة على localhost مع ?emu
 const isLocal = ["localhost", "127.0.0.1"].includes(location.hostname);
